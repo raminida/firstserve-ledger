@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="court" x1=".05" y1="0" x2=".85" y2="1">
+  <stop stop-color="#08745a"/><stop offset=".52" stop-color="#00503e"/><stop offset="1" stop-color="#002f2b"/>
+ </linearGradient>
+ <radialGradient id="felt" cx=".32" cy=".16" r=".86">
+  <stop stop-color="#f6ff95"/><stop offset=".55" stop-color="#d5ff43"/><stop offset="1" stop-color="#aeec31"/>
+ </radialGradient>
+ <linearGradient id="swoosh" x1=".1" y1="1" x2=".8" y2="0"><stop stop-color="#66d981"/><stop offset="1" stop-color="#d7ff56"/></linearGradient>
+ <clipPath id="cut"><circle r="122"/></clipPath>
+</defs>
+<rect width="512" height="512" rx="110" fill="url(#court)"/>
+<g transform="translate(256 256) scale(1) translate(-256 -256)">
+<path fill="url(#swoosh)" d="M74 334Q97 242 173 159Q151 207 163 259Q116 286 74 334Z"/>
+ <path fill="#faffed" d="M92 422Q120 338 175 287C189 310 204 324 228 337Q152 356 92 422Z"/>
+ <path fill="url(#swoosh)" d="M173 430Q217 372 260 350Q305 363 353 344Z"/>
+<g transform="translate(302 207) rotate(32)">
+<circle r="122" fill="url(#felt)"/>
+<g clip-path="url(#cut)" fill="none" stroke="#00513d" stroke-width="21">
+ <path d="M-124-98C-4-67-4 67-124 98M124-98C4-67 4 67 124 98"/>
+</g>
+</g>
+</g></svg>
