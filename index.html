@@ -5611,6 +5611,7 @@ function initAccounts(){
         if(!m)return '';
         const s=v55Statements(id).get(id),today=daangnKoreanDate();
         const lines=[m.name+'님, 안녕하세요! 🎾 첫서브입니다.',
+            v55Closing(s,m),'',
             s.last?'마지막 충전 이후 이용내역입니다.':'선불 충전 기록이 없어 전체 이용내역을 안내드립니다.',''];
         if(s.last){
             lines.push(s.last.date+' 충전 '+opsMoney(Number(s.last.amount)));
@@ -5621,7 +5622,6 @@ function initAccounts(){
         if(!s.count)lines.push('이용내역이 없습니다.');
         lines.push('','총 '+s.count+'회 이용 · 사용액 '+opsMoney(s.used));
         if(s.refund)lines.push('선불금 환불 합계 '+opsMoney(s.refund));
-        lines.push('',v55Closing(s,m));
         return lines.join('\n');
     }
     function openMemberUsage(memberId, fallbackName = '', all = false) {
