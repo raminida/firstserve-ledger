@@ -227,6 +227,18 @@ body>header h1{font-size:17px!important;}#manual-save-btn,#backup-btn,header lab
  #member-usage-modal .member-usage-report,#member-usage-modal .v55-table{display:block!important;overflow:visible!important}
  .v55-footer{break-inside:avoid}
 }
+#ops-shell #ops-guest-verify .guest-request{display:flex;flex-wrap:wrap;gap:9px 16px;align-items:center;padding:14px}
+#ops-guest-verify .guest-detail{min-width:0;overflow-wrap:anywhere}
+#ops-guest-verify .guest-detail b{color:#075e49;white-space:nowrap}
+#ops-guest-verify .guest-actions{display:flex;align-items:stretch;gap:10px;margin-left:auto}
+#ops-shell #ops-guest-verify .guest-actions button{min-height:42px;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:700;margin:0;line-height:1.35;word-break:keep-all}
+#ops-shell #ops-guest-verify [data-guest-copy]{background:#ffeb73;color:#443716;border:1px solid #f5da53}
+#ops-guest-verify [data-guest-copy] i{margin-right:3px}
+@media(max-width:620px){
+ #ops-shell #ops-guest-verify .guest-request{padding:13px 10px}
+ #ops-guest-verify .guest-actions{width:100%;display:grid;grid-template-columns:1.4fr 1fr;gap:9px}
+ #ops-shell #ops-guest-verify .guest-actions button{padding:8px 4px;min-height:44px}
+}
 #v55-copy-dialog{width:min(540px,92vw);border:none;border-radius:16px;margin:auto;padding:22px;color:#163f32}
 #v55-copy-dialog::backdrop{background:rgba(15,25,22,.5)}
 #v55-copy-dialog p{font-size:13px;margin:10px 0}
@@ -6666,7 +6678,32 @@ function initAccounts(){
     function opsRenderBank(){const el=$('ops-bank');if(!el)return;opsRenderGuestVerification(); if(!bankImportSession){el.innerHTML='<p>위의 거래내역 가져오기에서 카카오뱅크 CSV/XLSX를 선택하면 입금 대조 후보가 표시됩니다.</p>';return;}
         opsBankCandidates=opsBankPlan(bankImportSession.rows);const rows=opsBankCandidates;el.innerHTML=`<p>입금 ${rows.length}건 · 정확한 이름·금액 기준 후보만 선택 가능. 기존 게스트 수입 계산은 유지합니다.</p><div class="ops-scroll">${rows.map((c,i)=>`<div class="ops-line"><label><input type="checkbox" data-bank-index="${i}" ${['guest','link','recharge'].includes(c.kind)?'checked':'disabled'}> ${opsEsc(c.r.date)} · ${opsEsc(c.r.description||'입금자 미상')} · ${opsMoney(c.r.amount)}</label><small>${opsEsc(c.reason)}</small></div>`).join('')||'입금 없음'}</div><button data-ops="bankapply">선택 입금 일괄 반영</button>`;
     }
-    function opsRenderGuestVerification(){const el=$('ops-guest-verify');if(!el)return;const pending=opsGuestPending(currentMonthLocal());el.innerHTML=pending.map(e=>`<div class="ops-line"><span>${opsEsc(e.name)} · ${e.date} · ${opsMoney(e.amount)}</span><button data-guest-confirm="${opsEsc(e.transactionId)}" data-name="${opsEsc(e.name)}">입금 확인</button></div>`).join('')||'이달 확인 대기 없음';}
+    function opsRenderGuestVerification(){
+        const el=$('ops-guest-verify');
+        if(!el)return;
+        const pending=opsGuestPending(currentMonthLocal());
+        el.innerHTML=pending.map(e=>{
+            const id=opsEsc(e.transactionId),name=opsEsc(e.name);
+            return `<div class="ops-line guest-request">
+                <span class="guest-detail"><strong>${name}</strong> · ${opsEsc(e.date)} · <b>${opsMoney(e.amount)}</b></span>
+                <div class="guest-actions">
+                    <button type="button" data-guest-copy="${id}" data-name="${name}" aria-label="${name} 게스트비 카톡 문구 복사" ${e.amount>0?'':'disabled'}><i aria-hidden="true" class="fa-regular fa-copy"></i> 카톡 문구 복사</button>
+                    <button type="button" data-guest-confirm="${id}" data-name="${name}">입금 확인</button>
+                </div>
+            </div>`;
+        }).join('')||'이달 확인 대기 없음';
+    }
+    function opsCopyGuestFee(id,name){
+        const e=opsGuestPending(currentMonthLocal()).find(x=>x.transactionId===id&&x.name===name);
+        if(!e||!Number.isSafeInteger(e.amount)||e.amount<=0)return showToast('요청할 게스트비가 없습니다.');
+        const d=memberDepositInfo(state.memberDeposit);
+        if(!d)return showToast('회원 계정 관리에서 모임 입금 계좌를 먼저 등록해 주세요.');
+        const holder=d.holder.replace(/\s+/g,'');
+        if(!/^[가-힣ㄱ-ㅎ]+$/.test(holder))return showToast('회원 계정 관리에서 예금주를 확인해 주세요.');
+        const initials=holder.replace(/[가-힣]/g,c=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0)-0xAC00)/588)]);
+        const guest=e.name.trim().replace(/\s+\d+\s*(?:년|개월)\s*(?:미만|이상|차)?\s*$/u,'').replace(/님$/u,'').trim()||e.name;
+        return opsCopy(`${guest}님 게스트비 ${opsMoney(e.amount)} 입금 부탁드립니다.\n입금 계좌는 ${d.number.replace(/-/g,'')} 카카오뱅크 ${initials}입니다.`);
+    }
     function opsManualGuest(id,name){const e=opsGuestPending().find(x=>x.transactionId===id&&x.name===name);if(!e||opsLocked(state,e.date))return showToast('마감 또는 이미 확인된 기록');const date=prompt('실제로 입금된 날짜를 입력하세요 (YYYY-MM-DD)',daangnKoreanDate());if(!date||!/^20\d{2}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date+'T12:00:00Z').toISOString().slice(0,10)!==date||date>daangnKoreanDate()||opsLocked(state,date))return showToast('입금 날짜 확인 필요');if(!confirm(`${e.name} ${opsMoney(e.amount)}의 실제 입금을 확인했나요? 기존 장부 수입은 추가하지 않습니다.`))return;ops().receipts['manual:'+opsGuestKey(id,name)]={kind:'guest',txId:id,name,gameDate:e.date,date,amount:e.amount,at:new Date().toISOString()};commit({message:'게스트 입금 확인 완료'});}
     function opsApplyBank(){const selected=[...$('ops-bank').querySelectorAll('[data-bank-index]:checked')].map(x=>opsBankCandidates[Number(x.dataset.bankIndex)]).filter(Boolean);if(!selected.length)return showToast('선택한 입금이 없습니다.');if(!confirm(selected.map(c=>`${c.r.date} ${c.r.description} ${opsMoney(c.r.amount)} · ${c.reason}`).join('\n')+'\n\n실제 입금 용도가 맞는지 확인하고 반영하세요.'))return;
         const fresh=opsBankPlan(bankImportSession.rows);const chosen=selected.map(c=>fresh.find(x=>x.key===c.key&&x.kind===c.kind&&(x.guest?.transactionId||x.tx?.id||x.member?.id)===(c.guest?.transactionId||c.tx?.id||c.member?.id)));if(chosen.some(c=>!c))return showToast('대조 결과 변경 · 다시 확인');if(!opsSnapshot(lastStoredRaw,'before_bank'))return showToast('백업 공간 부족');
@@ -6818,7 +6855,7 @@ function initAccounts(){
             else if(a==='bankfile')$('bank-import-input').click();else if(a==='bankapply')opsApplyBank();else if(a==='changeapply')opsApplyChanges([...document.querySelectorAll('[data-change-id]:checked')].map(x=>x.dataset.changeId));else if(a==='undo')opsUndo();else if(a==='export'){$('export-excel-btn').click();}else if(a==='csv')$('export-csv-btn').click();else if(a==='manualbackup')opsDownload(JSON.stringify(state,null,2),'첫서브_v6_백업_'+todayLocal()+'.json');else if(a==='restore')$('restore-input').click();
             else if(a==='lock'){const m=opsMonth();if(opsLocked(state,m)){if(confirm(m+' 마감을 해제하시겠습니까?')){opsUnlockPermit=m;delete ops().locks[m];commit({message:'마감 해제'});opsUnlockPermit=null;}}else{if(m>=currentMonthLocal())return showToast('종료된 월만 마감할 수 있습니다.');if((ops().checks[m]||[]).length!==OPS_CHECKS.length)return showToast('정산 체크리스트 7개를 먼저 확인하세요.');if(buildMonthlyReportSummary(m).actualMonthEndUnpaid>0)return showToast('미지급 금액을 먼저 확인하세요.');if(!confirm(m+' 월 마감: 해당 월 거래·예약·대사 변경을 잠급니다.'))return;if(!opsSnapshot(lastStoredRaw,'before_close'))return showToast('백업 공간 부족');ops().locks[m]=new Date().toISOString();commit({message:'월 마감 완료'});}}
             else if(a==='settlecopy'){const m=opsMonth(),s=buildMonthlyReportSummary(m);opsCopy(`첫서브 ${m} 정산 안내\n코트비 ${opsMoney(s.courtSettlement)}\n공값 ${opsMoney(s.ballSettlement)}\n취소수수료 ${opsMoney(s.cancelFeePlanned)}\n송금 예정 ${opsMoney(s.actualMonthlyTransfer)}\n미지급 ${opsMoney(s.actualMonthEndUnpaid)}`);}
-            else if(b.dataset.changeAck)opsAcknowledgeChange(b.dataset.changeAck);else if(b.dataset.guestConfirm)opsManualGuest(b.dataset.guestConfirm,b.dataset.name);else if(b.dataset.edit)openEditTransaction(b.dataset.edit);else if(b.dataset.snapshot){const raw=localStorage.getItem(b.dataset.snapshot);if(raw)opsDownload(raw,'첫서브_'+b.dataset.snapshot.slice(OPS_BACKUP_PREFIX.length)+'.json');}
+            else if(b.dataset.changeAck)opsAcknowledgeChange(b.dataset.changeAck);else if(b.dataset.guestCopy)opsCopyGuestFee(b.dataset.guestCopy,b.dataset.name);else if(b.dataset.guestConfirm)opsManualGuest(b.dataset.guestConfirm,b.dataset.name);else if(b.dataset.edit)openEditTransaction(b.dataset.edit);else if(b.dataset.snapshot){const raw=localStorage.getItem(b.dataset.snapshot);if(raw)opsDownload(raw,'첫서브_'+b.dataset.snapshot.slice(OPS_BACKUP_PREFIX.length)+'.json');}
             else if(b.dataset.snapshotDelete){if(confirm('이 자동 백업 파일만 삭제할까요? 현재 거래에는 영향이 없습니다.')){localStorage.removeItem(b.dataset.snapshotDelete);cloud?.removeBackup?.(b.dataset.snapshotDelete);opsRenderBackups();}}
             else if(b.dataset.unlink){const k=b.dataset.unlink,r=ops().receipts[k];if(r&&r.kind!=='guest_cancelled'&&confirm('입금 확인 연결만 해제합니다. 기존 충전/이용 거래는 삭제되지 않습니다.')){opsReceiptPermit=k;delete ops().receipts[k];commit();opsReceiptPermit=null;}}
         });opsSnapshot(lastStoredRaw);opsNavigate('home');}
